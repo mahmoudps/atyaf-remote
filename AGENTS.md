@@ -34,6 +34,7 @@ the About page and the file version info.
 | Contract test for the `--config` string the platform generates | `src/custom_server.rs` |
 | Change ID works on the OSS server: its TCP `NOT_SUPPORT` counts as accepted, the service registers the id over UDP (a taken id falls back to a random one) | `src/ui_interface.rs` `check_id` |
 | About pages, installer licence link: our source URL (`kAtyafRemoteSourceUrl`), no "Powered by RustDesk" link | `flutter/lib/` |
+| Windows runner built as `AtyafRemote.exe` (`BINARY_NAME`): the service, shortcuts, URL handler and the platform's install line call `{APP_NAME}.exe`, and `install_me` copies the bundle as is; CI fails when the bundle lacks it or still has `rustdesk.exe` | `flutter/windows/CMakeLists.txt`, `.github/workflows/build.yml` |
 | Windows version info (Atyaf, «Atyaf Remote»), installer metadata | `flutter/windows/runner/`, `libs/portable/Cargo.toml` |
 | Android label «Atyaf Remote», `applicationId co.atyaf.remote`, scheme `atyafremote` | `flutter/android/` |
 | Icons from the Atyaf mark (`res/atyaf/atyaf-mark.svg`, regenerate with `res/atyaf/gen_icons.py`) | `res/`, `flutter/` |

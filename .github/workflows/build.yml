@@ -137,6 +137,10 @@ jobs:
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+          # install_me copies this folder as is; the service, shortcuts and URL handler call {APP_NAME}.exe.
+          $exes = (Get-ChildItem ./rustdesk -Filter *.exe).Name
+          if ($exes -cnotcontains 'AtyafRemote.exe') { throw "bundle has no AtyafRemote.exe: $exes" }
+          if ($exes -contains 'rustdesk.exe') { throw "bundle still has rustdesk.exe: $exes" }
 
           # Virtual display driver.
           Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
@@ -182,7 +186,7 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/AtyafRemote.exe
           popd
           mkdir -p ./dist
           mv ./target/release/rustdesk-portable-packer.exe ./dist/AtyafRemote-x86_64.exe
