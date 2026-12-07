@@ -38,8 +38,25 @@ the About page and the file version info.
 | Android label «Atyaf Remote», `applicationId co.atyaf.remote`, scheme `atyafremote` | `flutter/android/` |
 | Icons from the Atyaf mark (`res/atyaf/atyaf-mark.svg`, regenerate with `res/atyaf/gen_icons.py`) | `res/`, `flutter/` |
 | CI trimmed to `build.yml` (+ `bridge.yml`, `third-party-RustDeskTempTopMostWindow.yml`) | `.github/workflows/` |
+| Hidden screens, seeded at startup (see below) | `libs/hbb_common/src/config.rs` lazy statics |
 
 The Kotlin package stays `com.carriez.flutter_hbb` (only the application id changed); JNI natives stay in `ffi.FFI`.
+
+## Hidden screens
+
+The client starts with these settings seeded, so every user sees the same short screens. They use upstream's own
+hide switches; no screen code is removed.
+
+| Hidden | Setting | Why |
+|---|---|---|
+| Account tab, sign-in, address book and groups tabs | `HARD_SETTINGS` `disable-account=Y` | They need RustDesk Server Pro; the platform runs the OSS server, so sign-in could only fail |
+| Network settings tab (ID/relay server, proxy, WebSocket, disable UDP); on Android the same rows | `BUILTIN_SETTINGS` `hide-network-settings=Y` | The server and key are fixed at build time; changing them would cut the device off the platform |
+| LAN discovery tab on the main page | `OVERWRITE_LOCAL_SETTINGS` `disable-discovery-panel=Y` | Support sessions cross networks; the tab only lists machines on the same LAN |
+
+Kept on purpose: ID and one-time password first on the left, connect-to-ID on the right, Recent and Favorites, the
+General, Security (with Change ID), Display, Printer (Windows) and About tabs, help cards (install and permission
+prompts), and the AGPL notice with the RustDesk attribution in About. Command-line settings (`--config`,
+`--password`, `--set-id`) still work: only `disable-settings`, which we do not set, blocks them.
 
 ## Build
 
