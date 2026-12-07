@@ -249,4 +249,20 @@ mod test {
             }
         );
     }
+
+    // The string taqat.space's install command passes to `--config`: the compact JSON
+    // {"host","relay","api","key"}, base64url-encoded without padding, then reversed.
+    #[test]
+    fn test_atyaf_platform_config_string() {
+        assert_eq!(
+            get_custom_server_from_string("9JSP4syK2Z3L3czLrsid29yN38yKrYndvczNvsyK2Z3L3czLrsid29yN38yKrIiOikXZrJCLiIiOikGchJCLiU2YhB3cuQXYxFGduUGdv1WZyJiOikXYsVmciwiIlNWYwNnL0FWchRnLlR3btVmciojI0N3boJye.exe")
+                .unwrap(),
+            CustomServer {
+                host: "remote.taqat.space".to_owned(),
+                key: "++/77/vv++/77/vv++/77/vv++/77/vv++/77/vv++8=".to_owned(),
+                api: "".to_owned(),
+                relay: "remote.taqat.space".to_owned(),
+            }
+        );
+    }
 }

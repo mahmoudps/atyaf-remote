@@ -2663,15 +2663,7 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
-                  },
-                  child: Text(
-                    translate('Privacy Statement'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString(kAtyafRemoteSourceUrl);
                   },
                   child: Text(
                     translate('Website'),
@@ -2689,7 +2681,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
+                            'Atyaf Remote, based on RustDesk (Copyright © Purslane Tech Pte. Ltd.)\nAGPL-3.0, source code: $kAtyafRemoteSourceUrl\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(
