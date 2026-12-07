@@ -1,8 +1,9 @@
 name: Build Atyaf Remote
 
 # Windows x64 installer (unsigned) and Android arm64 APK. A run started by hand uploads the
-# builds as workflow artifacts; a pushed tag `v*` also publishes them as a GitHub release
-# with SHA256SUMS. Trimmed from upstream's .github/workflows/flutter-build.yml at 1.5.4.
+# builds as workflow artifacts; a pushed tag `v*` also attaches them, with SHA256SUMS, to a
+# draft GitHub release that is published by hand once the owner approves it.
+# Trimmed from upstream's .github/workflows/flutter-build.yml at 1.5.4.
 
 on:
   workflow_dispatch:
@@ -356,7 +357,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Publish the release with SHA256SUMS
+      - name: Create the draft release with SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -364,6 +365,6 @@ jobs:
           cd dist
           sha256sum AtyafRemote-x86_64.exe AtyafRemote-aarch64.apk > SHA256SUMS
           cat SHA256SUMS
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Atyaf Remote $TAG" \
+          gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "Atyaf Remote $TAG" \
             --notes "Windows x64 installer (unsigned) and Android arm64 APK. Verify downloads against SHA256SUMS." \
             AtyafRemote-x86_64.exe AtyafRemote-aarch64.apk SHA256SUMS

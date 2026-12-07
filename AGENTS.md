@@ -32,6 +32,7 @@ the About page and the file version info.
 | Default server `remote.taqat.space`; `RS_PUB_KEY` read at compile time, build fails unless it is the 44-character key | `libs/hbb_common/src/config.rs` |
 | Update check never contacts RustDesk; no fallback to `admin.rustdesk.com` | `src/common.rs` |
 | Contract test for the `--config` string the platform generates | `src/custom_server.rs` |
+| Change ID works on the OSS server: its TCP `NOT_SUPPORT` counts as accepted, the service registers the id over UDP (a taken id falls back to a random one) | `src/ui_interface.rs` `check_id` |
 | About pages, installer licence link: our source URL (`kAtyafRemoteSourceUrl`), no "Powered by RustDesk" link | `flutter/lib/` |
 | Windows version info (Atyaf, «Atyaf Remote»), installer metadata | `flutter/windows/runner/`, `libs/portable/Cargo.toml` |
 | Android label «Atyaf Remote», `applicationId co.atyaf.remote`, scheme `atyafremote` | `flutter/android/` |
@@ -47,8 +48,9 @@ NDK, which the forge does not carry.
 
 - **Manual run:** `gh workflow run build.yml -R mahmoudps/atyaf-remote` uploads `AtyafRemote-x86_64.exe` and
   `AtyafRemote-aarch64.apk` as run artifacts.
-- **Release:** push a tag `v*` (for example `v1.5.4-1`); the run publishes a GitHub release with
-  `AtyafRemote-x86_64.exe`, `AtyafRemote-aarch64.apk` and `SHA256SUMS`. The app's own version stays `1.5.4`.
+- **Release:** push a tag `v*` (for example `v1.5.4-2`); the run creates a **draft** GitHub release with
+  `AtyafRemote-x86_64.exe`, `AtyafRemote-aarch64.apk` and `SHA256SUMS`. Publish it only on the owner's yes:
+  `gh release edit <tag> --draft=false -R mahmoudps/atyaf-remote`. The app's own version stays `1.5.4`.
 - **Inputs:** repository variable `RS_PUB_KEY` (the content of hbbs's `id_ed25519.pub` on the production server;
   public, set with `gh variable set RS_PUB_KEY -R mahmoudps/atyaf-remote`). Without it the `check-key` job stops the
   run. Secrets `ANDROID_SIGNING_KEY` (base64 PKCS#12 keystore), `ANDROID_ALIAS`, `ANDROID_KEY_STORE_PASSWORD`,

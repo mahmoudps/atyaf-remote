@@ -1651,8 +1651,11 @@ async fn check_id(
                             Ok(register_pk_response::Result::TOO_FREQUENT) => {
                                 return "Too frequent";
                             }
+                            // The OSS hbbs answers every TCP RegisterPk with NOT_SUPPORT; the
+                            // service then registers the new id over UDP.
+                            // shortcut: OSS server cannot check availability; a taken id is refused by the server and the client falls back to a random id; upgrade if the server ever supports TCP RegisterPk
                             Ok(register_pk_response::Result::NOT_SUPPORT) => {
-                                return "server_not_support";
+                                ok = true;
                             }
                             Ok(register_pk_response::Result::SERVER_ERROR) => {
                                 return "Server error";
