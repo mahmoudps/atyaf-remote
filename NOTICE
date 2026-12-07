@@ -1,0 +1,17 @@
+Atyaf Remote
+Copyright (C) 2026 Atyaf
+
+This program is a modified version of RustDesk 1.5.4
+(https://github.com/rustdesk/rustdesk, tag 1.5.4, commit 244a2dc), including
+hbb_common (https://github.com/rustdesk/hbb_common, commit 4aa4ed2).
+RustDesk is Copyright (C) Purslane Tech Pte. Ltd. and its contributors.
+
+Both are licensed under the GNU Affero General Public License, version 3
+(see LICENCE). This modified version is distributed under the same licence.
+Its complete corresponding source code is published at
+https://github.com/mahmoudps/atyaf-remote.
+
+Modifications, made from 2026-12-07 on, are listed in AGENTS.md
+("What we changed") and recorded in this repository's git history.
+"RustDesk" is the name of the upstream project; Atyaf Remote is not
+affiliated with or endorsed by it.
