@@ -32,6 +32,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.util.DisplayMetrics
 import androidx.annotation.RequiresApi
+import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import com.hjq.permissions.XXPermissions
@@ -673,6 +674,27 @@ class MainActivity : FlutterActivity() {
                 }
                 "on_voice_call_closed" -> {
                     onVoiceCallClosed()
+                }
+                "install_apk" -> {
+                    // Atyaf Remote: the Rust side downloaded this APK and checked its SHA-256;
+                    // the system installer asks for one tap and refuses another signing key.
+                    val file = (call.arguments as? String)?.let { File(it) }
+                    if (file == null || !file.isFile || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                        result.success(false)
+                    } else {
+                        try {
+                            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.e(logTag, "install_apk: $e")
+                            result.success(false)
+                        }
+                    }
                 }
                 else -> {
                     result.error("-1", "No such method", null)

@@ -2449,6 +2449,27 @@ pub fn main_update_me() -> SyncReturn<bool> {
     SyncReturn(true)
 }
 
+/// Atyaf Remote on Android: downloads the release the platform approves into `dir` and checks
+/// its SHA-256 (`crate::client_update`). Returns the file to install, or "" when nothing is
+/// approved, the approved release already runs, or a step failed (logged).
+pub fn main_fetch_client_update(dir: String) -> String {
+    let release = match crate::client_update::fetch_pending_release() {
+        Ok(Some(release)) => release,
+        Ok(None) => return String::new(),
+        Err(e) => {
+            log::warn!("client update: {e}");
+            return String::new();
+        }
+    };
+    match crate::client_update::download_release(&release, std::path::Path::new(&dir)) {
+        Ok(path) => path.to_string_lossy().into_owned(),
+        Err(e) => {
+            log::warn!("client update: {} download failed: {e}", release.version);
+            String::new()
+        }
+    }
+}
+
 pub fn set_cur_session_id(session_id: SessionID) {
     if let Some(session) = sessions::get_session_by_session_id(&session_id) {
         set_cur_session_id_(session_id, &session.get_keyboard_mode())

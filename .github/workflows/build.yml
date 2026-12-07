@@ -18,6 +18,10 @@ env:
   # The rendezvous server's public key (id_ed25519.pub of hbbs on remote.taqat.space).
   # hbb_common reads it at compile time; check-key stops the run before any build without it.
   RS_PUB_KEY: ${{ vars.RS_PUB_KEY }}
+  # The release tag a tag build is made from, read at compile time (src/client_update.rs): the
+  # client moves only to the release the platform approves when it differs. Other builds get
+  # an empty value and never update.
+  ATYAF_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
   RUST_VERSION: "1.75"
   CARGO_NDK_VERSION: "3.1.2"
   LLVM_VERSION: "15.0.6"
@@ -161,11 +165,11 @@ jobs:
           Expand-Archive printer_driver_adapter.zip -DestinationPath .
           mv -Force .\printer_driver_adapter.dll ./rustdesk
 
-      - name: Test the --config string contract
+      - name: Test the --config string contract and the client update
         shell: bash
         run: |
           FEATURES=$(python3 ./build.py --portable --flutter --skip-portable-pack --hwcodec --vram --print-features)
-          cargo test --locked --release --lib --features "$FEATURES" custom_server
+          cargo test --locked --release --lib --features "$FEATURES" -- custom_server client_update check_interval
 
       - name: Copy Runner.res for the installer's version info
         # Without it the installer falls back to the winres metadata in libs/portable/Cargo.toml.

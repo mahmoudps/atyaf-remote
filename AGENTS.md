@@ -39,6 +39,7 @@ the About page and the file version info.
 | Android label «Atyaf Remote», `applicationId co.atyaf.remote`, scheme `atyafremote` | `flutter/android/` |
 | Icons from the Atyaf mark (`res/atyaf/atyaf-mark.svg`, regenerate with `res/atyaf/gen_icons.py`) | `res/`, `flutter/` |
 | CI trimmed to `build.yml` (+ `bridge.yml`, `third-party-RustDeskTempTopMostWindow.yml`) | `.github/workflows/` |
+| Automatic updates to the platform-approved release only (see below); upstream's RustDesk update stays off | `src/client_update.rs`, `src/updater.rs`, `src/flutter_ffi.rs`, `flutter/lib/mobile/client_update.dart`, `flutter/android/` |
 | Hidden screens, seeded at startup (see below) | `libs/hbb_common/src/config.rs` lazy statics |
 
 The Kotlin package stays `com.carriez.flutter_hbb` (only the application id changed); JNI natives stay in `ffi.FFI`.
@@ -58,6 +59,29 @@ Kept on purpose: ID and one-time password first on the left, connect-to-ID on th
 General, Security (with Change ID), Display, Printer (Windows) and About tabs, help cards (install and permission
 prompts), and the AGPL notice with the RustDesk attribution in About. Command-line settings (`--config`,
 `--password`, `--set-id`) still work: only `disable-settings`, which we do not set, blocks them.
+
+## Automatic updates
+
+Owner decision (2026-12-07): devices update themselves, silently on Windows and with one tap on Android, but only to
+the release the owner approved in the platform console.
+
+- Every tag build embeds its tag (`ATYAF_RELEASE_TAG` in `build.yml`, read with `option_env!`). A build without a
+  tag never updates.
+- The client asks `GET https://<built-in rendezvous host>/api/v1/remote-support/client` (no auth), which answers
+  `{"windows": {"version", "url", "sha256"} | null, "android": {...} | null}`. A 404, a timeout or a bad answer
+  changes nothing. `null` means nothing is approved.
+- It moves only when `version` is not its own tag, and only to our own asset: the `url` must be exactly
+  `https://github.com/mahmoudps/atyaf-remote/releases/download/<version>/AtyafRemote-x86_64.exe` (or
+  `AtyafRemote-aarch64.apk`), and the `sha256` must be 64 lowercase hex characters. The file is downloaded into a
+  new file and its SHA-256 is checked before anything runs.
+- Windows: the service's `--server` process (SYSTEM) checks 30 s after start, then every 6 h plus up to 30 min.
+  After a failure it retries in 30 min, doubling up to 6 h. It waits while any session is active. It installs
+  through upstream's verified `--update` path (a SYSTEM-held verified copy, then `update_me`), which restarts the
+  service on the new version. `allow-auto-update` is fixed on (`OVERWRITE_SETTINGS`).
+- Android: on app start and resume, at most every 6 h, the app downloads into `cache/updates/` and opens the system
+  installer (`REQUEST_INSTALL_PACKAGES`, `FileProvider`). Android itself refuses an APK signed with another key.
+  The first time, the system asks the user to allow installs from Atyaf Remote.
+- Every step is logged with the prefix `client update:`.
 
 ## Build
 
@@ -79,8 +103,9 @@ NDK, which the forge does not carry.
 ## Tests
 
 The code base and its suite are upstream's. Our gate is the CI build: the `check-key` job, the compile-time
-`RS_PUB_KEY` assertion, and `cargo test --lib custom_server` in the Windows job (pins the `--config` string format
-taqat.space generates). There is no local lane: building needs the vcpkg and Flutter toolchains above.
+`RS_PUB_KEY` assertion, and `cargo test --lib -- custom_server client_update check_interval` in the Windows job (pins
+the `--config` string format taqat.space generates, which approved releases a device accepts, and the update check
+backoff). There is no local lane: building needs the vcpkg and Flutter toolchains above.
 
 ## Rules
 

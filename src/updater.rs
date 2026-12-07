@@ -93,6 +93,9 @@ pub const MIN_INTERVAL: Duration = Duration::from_secs(60 * 10);
 /// Retry interval when an update check fails or a session is active (30 minutes).
 pub const RETRY_INTERVAL: Duration = Duration::from_secs(60 * 30);
 
+/// Atyaf Remote: interval between checks of the platform-approved release (6 hours).
+const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60 * 6);
+
 pub fn update_controlling_session_count(count: usize) {
     CONTROLLING_SESSION_COUNT.store(count, Ordering::SeqCst);
 }
@@ -154,12 +157,9 @@ fn start_auto_update_check() -> Sender<UpdateMsg> {
 
 fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
     std::thread::sleep(INITIAL_CHECK_DELAY);
-    if let Err(e) = check_update(false) {
-        log::error!("Error checking for updates: {}", e);
-    }
-
+    let mut retry_interval = RETRY_INTERVAL;
+    let mut check_interval = next_check_interval(check_update(false), &mut retry_interval);
     let mut last_check_time = Instant::now();
-    let mut check_interval = DUR_ONE_DAY;
     loop {
         let recv_res = rx_msg.recv_timeout(check_interval);
         match &recv_res {
@@ -173,15 +173,28 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
                     check_interval = RETRY_INTERVAL;
                     continue;
                 }
-                if let Err(e) = check_update(matches!(recv_res, Ok(UpdateMsg::CheckUpdate))) {
-                    log::error!("Error checking for updates: {}", e);
-                    check_interval = RETRY_INTERVAL;
-                } else {
-                    last_check_time = Instant::now();
-                    check_interval = DUR_ONE_DAY;
-                }
+                let result = check_update(matches!(recv_res, Ok(UpdateMsg::CheckUpdate)));
+                check_interval = next_check_interval(result, &mut retry_interval);
+                last_check_time = Instant::now();
             }
             Ok(UpdateMsg::Exit) => break,
+        }
+    }
+}
+
+/// After a check, the next one comes in 6 h plus up to 30 min, so devices spread out; after a
+/// failure, in 30 min, doubling up to 6 h.
+fn next_check_interval(result: ResultType<()>, retry_interval: &mut Duration) -> Duration {
+    match result {
+        Ok(()) => {
+            *retry_interval = RETRY_INTERVAL;
+            CHECK_INTERVAL + Duration::from_secs(hbb_common::rand::random::<u64>() % (60 * 30))
+        }
+        Err(e) => {
+            log::error!("Error checking for updates: {}", e);
+            let interval = *retry_interval;
+            *retry_interval = (interval * 2).min(CHECK_INTERVAL);
+            interval
         }
     }
 }
@@ -199,6 +212,10 @@ fn check_update(manually: bool) -> ResultType<()> {
     let update_msi = false;
     if !(manually || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE)) {
         return Ok(());
+    }
+    #[cfg(target_os = "windows")]
+    if crate::is_custom_client() {
+        return update_to_approved_release();
     }
     do_check_software_update()?;
 
@@ -245,6 +262,24 @@ fn check_update(manually: bool) -> ResultType<()> {
             }
         }
     }
+    Ok(())
+}
+
+/// Atyaf Remote updates only to the release the platform approves (`crate::client_update`),
+/// installed through the same verified `--update` path as upstream's releases.
+#[cfg(target_os = "windows")]
+fn update_to_approved_release() -> ResultType<()> {
+    let Some(release) = crate::client_update::fetch_pending_release()? else {
+        return Ok(());
+    };
+    let file_path = crate::client_update::download_release(&release, &std::env::temp_dir())?;
+    // The caller checked for sessions before the download; one may have started since.
+    if !has_no_active_conns() {
+        remove_update_file(&file_path);
+        bail!("a session is active, {} waits", release.version);
+    }
+    update_new_version(false, &release.version, &file_path, &release.sha256);
+    remove_update_file(&file_path);
     Ok(())
 }
 
@@ -633,4 +668,24 @@ pub fn check_update_as_root() -> ResultType<bool> {
         );
     }
     result.map(|_| true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_interval_backs_off_then_resets() {
+        let mut retry = RETRY_INTERVAL;
+        let minutes: Vec<u64> = (0..6)
+            .map(|_| {
+                let failed = Err(hbb_common::anyhow::anyhow!("offline"));
+                next_check_interval(failed, &mut retry).as_secs() / 60
+            })
+            .collect();
+        assert_eq!(minutes, [30, 60, 120, 240, 360, 360]);
+        let after_success = next_check_interval(Ok(()), &mut retry);
+        assert!(after_success >= CHECK_INTERVAL && after_success < CHECK_INTERVAL + RETRY_INTERVAL);
+        assert_eq!(retry, RETRY_INTERVAL);
+    }
 }
